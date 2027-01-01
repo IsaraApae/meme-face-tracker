@@ -141,6 +141,23 @@
     z-index: 10;
     white-space: nowrap;
   }
+  #notice {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(420px, calc(100vw - 32px));
+    background: #000;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,.25);
+    font-size: 15px;
+    line-height: 1.35;
+    z-index: 50;
+  }
+  #notice:empty { display: none; }
   #snapBtn {
     position: absolute;
     top: 10px;
@@ -323,6 +340,8 @@
   </div>
   <!-- the name of the meme that just popped up, for screen readers -->
   <div id="announce" class="sr-only" role="status"></div>
+  <!-- short messages about something just tapped, over whatever part of the page is on screen -->
+  <div id="notice" role="alert"></div>
 </main>
 
 <aside id="panel">
@@ -899,6 +918,13 @@ function clearProblem() {
   problemShown = false;
 }
 
+const noticeEl = document.getElementById("notice");
+function notice(msg) {
+  noticeEl.textContent = msg;
+  clearTimeout(notice.timer);
+  notice.timer = setTimeout(() => { noticeEl.textContent = ""; }, 6000);
+}
+
 let photoUrl = null; // object URL of the picked picture, released when it's replaced
 
 function usePhoto(url) {
@@ -1011,13 +1037,13 @@ filePicker.addEventListener("change", async () => {
   try {
     url = await customImageUrl(file);
   } catch (err) {
-    alert("Couldn't read that image. Try another one.");
+    notice("Couldn't read that image. Try another one.");
     console.error(err);
     return;
   }
   customImages[id] = url;
   if (!store.set("meme_" + id, url)) {
-    alert("Image too large to save between sessions — it will still work until you reload.");
+    notice("Image too large to save between sessions — it will still work until you reload.");
   }
   renderSlots();
 });
@@ -1345,7 +1371,7 @@ function snapshot() {
     }, "image/png");
   } catch (err) {
     // opened straight from disk (file://): the browser blocks reading the meme images back
-    alert("Snapshots need the page opened with start.command / start.bat (a local server).");
+    notice("Snapshots need the page opened with start.command / start.bat (a local server).");
     console.error(err);
     return;
   }
